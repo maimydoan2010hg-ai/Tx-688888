@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#075c83">
+<title>AI Tài Xỉu Lab</title>
+<style>
+:root{color-scheme:light dark;--blue:#075c83;--bg:#f2f5f7;--card:#fff;--ink:#14212b;--muted:#657582}
+@media(prefers-color-scheme:dark){:root{--bg:#101820;--card:#1b2933;--ink:#eef5f8;--muted:#a8b7c1}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:560px;margin:auto;padding:16px 14px 40px}
+.hero{background:linear-gradient(140deg,#087da5,#073653);color:white;border-radius:22px;padding:24px 18px;text-align:center;box-shadow:0 8px 22px #00334b22}
+h1{font-size:25px;letter-spacing:.5px;margin:0 0 7px}.eyebrow{font-size:12px;opacity:.85}.code{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;margin:15px 0 4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.card{background:var(--card);border-radius:16px;padding:15px;box-shadow:0 2px 12px #0000000c}
+.k{font-size:12px;color:var(--muted)}.v{font-size:22px;font-weight:750;margin-top:5px;overflow-wrap:anywhere}
+section.card{margin:12px 0}h2{font-size:16px;margin:0 0 12px}
+button{border:0;border-radius:12px;padding:13px 15px;font-size:15px;font-weight:700;cursor:pointer}
+.primary{background:var(--blue);color:white;width:100%;margin-top:12px}
+.choice{display:flex;gap:10px}.choice button{flex:1;background:#e8eef2;color:#18303e}
+.choice button.active{background:#075c83;color:white}
+input{width:100%;padding:13px;border:1px solid #9aabb5;border-radius:10px;background:var(--bg);color:var(--ink);font-size:16px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}.muted{color:var(--muted);font-size:12px;line-height:1.5}
+.item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #87949b33;gap:10px}
+.tag{font-weight:750}.tai{color:#d97706}.xiu{color:#2586c5}
+.small{font-size:12px;color:var(--muted)}.danger{background:transparent;color:#c34b4b;padding:5px}
+footer{text-align:center;margin:18px 8px;color:var(--muted);font-size:11px}
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <h1>AI TÀI XỈU LAB</h1>
+    <div class="eyebrow">BẢNG THEO DÕI PHIÊN MÔ PHỎNG</div>
+    <div class="code" id="currentCode">#454081</div>
+    <div class="eyebrow">Mã phiên nội bộ · không lấy từ trò chơi thật</div>
+  </div>
+  <div class="grid">
+    <div class="card"><div class="k">Tổng phiên đã lưu</div><div class="v" id="total">0</div></div>
+    <div class="card"><div class="k">Mã phiên kế tiếp</div><div class="v" id="nextCode">#454081</div></div>
+  </div>
+  <section class="card">
+    <h2>GHI NHẬN KẾT QUẢ MÔ PHỎNG</h2>
+    <div class="small" id="sessionLabel">Mã phiên: #454081</div>
+    <div class="choice" style="margin-top:12px">
+      <button id="tai" class="active" type="button">Tài</button>
+      <button id="xiu" type="button">Xỉu</button>
+    </div>
+    <button class="primary" id="save" type="button">Lưu kết quả và tạo phiên kế tiếp</button>
+    <p class="muted">Mã phiên chỉ tăng trong ứng dụng này. Kết quả cần được nhập thủ công; không kết nối hoặc đọc dữ liệu từ website trò chơi.</p>
+  </section>
+  <section class="card">
+    <h2>THỐNG KÊ DỮ LIỆU ĐÃ NHẬP</h2>
+    <div class="grid" style="margin:0">
+      <div><div class="k">Tài</div><div class="v" id="taiStats">0 · 0%</div></div>
+      <div><div class="k">Xỉu</div><div class="v" id="xiuStats">0 · 0%</div></div>
+    </div>
+    <p class="muted" id="summary">Chưa có dữ liệu.</p>
+    <p class="muted">Tỷ lệ chỉ mô tả lịch sử đã nhập, không dự báo hoặc bảo đảm kết quả phiên sau.</p>
+  </section>
+  <section class="card">
+    <div class="row"><h2>LỊCH SỬ PHIÊN</h2><button class="danger" id="clear" type="button">Xóa lịch sử</button></div>
+    <div id="history"><p class="muted">Chưa có phiên nào được ghi nhận.</p></div>
+  </section>
+  <footer>BẢN DÙNG THỬ · DỮ LIỆU LƯU TRÊN THIẾT BỊ NÀY</footer>
+</main>
+<script>
+const KEY='atilab-v1';
+let state={next:454081,records:[]};
+try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&Number.isInteger(saved.next)&&Array.isArray(saved.records))state=saved}catch(e){}
+let selected='Tài';
+const $=id=>document.getElementById(id);
+function persist(){localStorage.setItem(KEY,JSON.stringify(state));render()}
+function render(){
+ $('currentCode').textContent='#'+state.next;
+ $('nextCode').textContent='#'+state.next;
+ $('sessionLabel').textContent='Mã phiên: #'+state.next;
+ const total=state.records.length,t=state.records.filter(x=>x.outcome==='Tài').length,x=total-t;
+ const tp=total?Math.round(t/total*100):0,xp=total?100-tp:0;
+ $('total').textContent=total;$('taiStats').textContent=`${t} · ${tp}%`;$('xiuStats').textContent=`${x} · ${xp}%`;
+ $('summary').textContent=total?`Đã ghi nhận ${total} phiên. Tài ${tp}% · Xỉu ${xp}%.`:'Chưa có dữ liệu.';
+ $('history').innerHTML=state.records.length?state.records.map(r=>`<div class="item"><strong>#${r.code}</strong><span class="tag ${r.outcome==='Tài'?'tai':'xiu'}">${r.outcome}</span><span class="small">${new Date(r.date).toLocaleString('vi-VN')}</span></div>`).join(''):'<p class="muted">Chưa có phiên nào được ghi nhận.</p>';
+}
+function choose(v){selected=v;$('tai').classList.toggle('active',v==='Tài');$('xiu').classList.toggle('active',v==='Xỉu')}
+$('tai').addEventListener('click',()=>choose('Tài'));$('xiu').addEventListener('click',()=>choose('Xỉu'));
+$('save').addEventListener('click',()=>{
+ if(state.records.some(r=>r.code===state.next)){alert('Mã phiên đã tồn tại.');return}
+ state.records.unshift({code:state.next,outcome:selected,date:new Date().toISOString()});
+ state.next+=1;persist();
+});
+$('clear').addEventListener('click',()=>{if(confirm('Bạn có chắc muốn xóa toàn bộ lịch sử trên thiết bị này?')){state.records=[];persist()}});
+render();
+</script>
+</body></html>
